@@ -20,7 +20,19 @@
       "Bash(git commit -m \"$(cat <<''EOF''\ndocs: add deployment guide and update contract addresses\n\n- Add deployment_guide.md with complete upgrade instructions\n- Update contract_address.md with new implementation address\n- Add UpgradeManual.s.sol for manual contract upgrades\n- Update .env.example with better documentation\n- Set evm_version to london in foundry.toml\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n)\")",
       "Bash(forge build:*)",
       "Bash(git checkout:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(cast call:*)",
+      "Bash(python3:*)",
+      "Bash(for tx in 0x379bf61a57df10a23cf74692a3fa80dddc7953b01d10a2ba6f0fefb70f6f4462 0x35dee0b5fdae95168b25da6e7cd30e9f591a0b08d3a5d9cd72adbe2ac1f2cc67 0x9aea8b67e37c8259a9597b50f6fafb4d1b93550b6a776704811b4cd454c5e328 0xdbf089ce84aa5d50a3ebf8d3914550cdfe9a9dc76e2d7c105f11b951ac16f795)",
+      "Bash(do echo \"=== $tx ===\" curl -s \"https://dbcscan.io/api/v2/transactions/$tx\")",
+      "Bash(cast sig:*)",
+      "Bash(cast calldata:*)",
+      "Bash(git log:*)",
+      "WebFetch(domain:dbcscan.io)",
+      "Bash(cast sig-event:*)",
+      "Bash(cast send:*)",
+      "Bash(xxd:*)",
+      "Bash(cast:*)"
     ]
   }
 }
