@@ -18,7 +18,7 @@ const repoRoot = path.resolve(__dirname, '..')
 const CENTRAL_ENV = 'C:/Project/Fengxia/deeplink2/project-secret-files-2026-06-12/DeepLinkOrionMiningShortTermLeaseContract/.env'
 dotenv.config({ path: fs.existsSync(CENTRAL_ENV) ? CENTRAL_ENV : path.join(repoRoot, '.env') })
 
-const RPC_URL = 'https://rpc.dbcwallet.io'
+const RPC_URL = process.env.RPC_URL || 'https://rpc2.dbcwallet.io'
 const CHAIN_ID = 19880818
 const RENT_PROXY = process.env.RENT_PROXY || '0xda9efdff9ca7b7065b7706406a1a79c0e483815a'
 const OWNER_KEY = process.env.OWNER_KEY
@@ -63,6 +63,10 @@ async function main() {
     dlcMarkup: dlcMarkup.toString(), clawbackAdmin, maxPriceAge: maxPriceAge.toString(), price: priceInfo[0].toString(), NEW_PRICE_SETTER, DEVIATION_X: DEVIATION_X.toString() })
   if (curOwner.toLowerCase() !== wallet.address.toLowerCase()) throw new Error('Owner mismatch')
   if (curVersion !== 16n && curVersion !== 17n) throw new Error(`Expected version 16/17, got ${curVersion}`)
+  // 中途失败重跑时 canUpgradeAddress 可能已被临时设成 owner → 恢复目标必须用升级前的真值(RESTORE_CAN_UPGRADE 显式给)
+  const RESTORE_TO = process.env.RESTORE_CAN_UPGRADE || curCanUpgrade
+  if (RESTORE_TO.toLowerCase() === wallet.address.toLowerCase()) throw new Error('canUpgradeAddress 现为 owner(上次中途失败?), 请设 RESTORE_CAN_UPGRADE=升级前地址')
+  console.log('restore canUpgradeAddress target:', RESTORE_TO)
   const RESUME = curVersion === 17n   // 审查 MEDIUM: 已升级过则只补设置项
   for (const s of (RESUME ? [] : ['0x28', '0x29', '0x2a'])) {
     const v = await provider.getStorage(RENT_PROXY, s)
@@ -95,16 +99,19 @@ async function main() {
     console.log('  tx3:', tx3.hash); await tx3.wait()
     if ((await proxy.version()) !== 17n) throw new Error('post-upgrade version != 17')
   } finally {
-    sectionLog('Step 4: 恢复 canUpgradeAddress → ' + curCanUpgrade)
-    if ((await proxy.canUpgradeAddress()).toLowerCase() !== curCanUpgrade.toLowerCase()) {
-      const tx4 = await proxy.setCanUpgradeAddress(curCanUpgrade, await legacy({ gasLimit: 1000000n }))
+    sectionLog('Step 4: 恢复 canUpgradeAddress → ' + RESTORE_TO)
+    if ((await proxy.canUpgradeAddress()).toLowerCase() !== RESTORE_TO.toLowerCase()) {
+      const tx4 = await proxy.setCanUpgradeAddress(RESTORE_TO, await legacy({ gasLimit: 1000000n }))
       console.log('  tx4:', tx4.hash); await tx4.wait()
     }
-    if ((await proxy.canUpgradeAddress()).toLowerCase() !== curCanUpgrade.toLowerCase()) throw new Error('restore canUpgradeAddress failed')
+    if ((await proxy.canUpgradeAddress()).toLowerCase() !== RESTORE_TO.toLowerCase()) throw new Error('restore canUpgradeAddress failed')
     console.log('  ✓')
   }
   }
 
+  if ((await proxy.canUpgradeAddress()).toLowerCase() !== RESTORE_TO.toLowerCase()) {
+    const txr = await proxy.setCanUpgradeAddress(RESTORE_TO, await legacy({ gasLimit: 1000000n })); console.log('  restore tx:', txr.hash); await txr.wait()
+  }
   sectionLog('Step 5: setPriceSetter + setMinTokenPrice + setPriceMaxDeviationX')
   if ((await proxy.priceSetter()).toLowerCase() !== NEW_PRICE_SETTER.toLowerCase()) {
     const tx5 = await proxy.setPriceSetter(NEW_PRICE_SETTER, await legacy({ gasLimit: 1000000n }))
