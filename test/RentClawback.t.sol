@@ -544,7 +544,7 @@ contract RentClawbackTest is RentTest {
 
     // ---- version 升到 15 ----
     function testVersion_is16() public view {
-        assertEq(rent.version(), 16, "version == 16");
+        assertEq(rent.version(), 17, "version == 17");
     }
 
     // ---- setClawbackAdmin 仅 owner 可调 ----

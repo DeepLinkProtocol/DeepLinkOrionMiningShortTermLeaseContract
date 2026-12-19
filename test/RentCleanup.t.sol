@@ -161,7 +161,7 @@ contract RentCleanupTest is Test {
 
     /// @notice Test: Rent version after v12 PayoutWallet upgrade
     function testVersion() public view {
-        assertEq(rent.version(), 16, "version should be 16 (v16 maxPriceAge)");
+        assertEq(rent.version(), 17, "version should be 17 (v17 priceSetter)");
     }
 
     // ============ Helpers ============

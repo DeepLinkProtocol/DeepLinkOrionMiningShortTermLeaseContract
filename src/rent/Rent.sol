@@ -170,6 +170,21 @@ contract Rent is Initializable, OwnableUpgradeable, UUPSUpgradeable, ReentrancyG
     //   永久冻结、DLC 计价租金按陈旧价烧错钱。0=不启用(行为同旧版)。owner 设。⚠️ 无 __gap, 追加在 storage 末尾。
     uint256 public maxPriceAge;
 
+    // v17 [2026-12-19]: 推价钱包改为可配置。原 setTokenPriceInUSD 写死 0xf050e9C7, 该私钥 2026-12-19 确认泄露
+    //   (钱包余额被转走), 写死地址无法更换。⚠️ 无 __gap, 追加在 storage 末尾。
+    //   priceSetter==0 时任何人都推不了价(升级后到 owner 设新钱包之前的状态)。
+    address public priceSetter;
+    // v17: 单次推价偏离熔断倍数(同 RentDBC)。0=关; >0 时新价须在 [old/X, old*X] 内, 防推价钥匙被盗推离谱价。
+    uint256 public priceMaxDeviationX;
+    // v17: DLC 价地板(同 setTokenPriceInUSD 单位, 1e6=1 USD; 20 = $0.00002)。0=关。
+    //   getTokenPrice 返回值不低于它 → 不管推价断档回退 oracle 市价、还是推价钥匙被盗推低价,
+    //   每笔 DLC 计价租金都不会超过按地板价算出的数(2026-12-19 两次断档多付约 5000 万 DLC)。
+    uint256 public minTokenPrice;
+
+    event PriceSetterSet(address indexed oldSetter, address indexed newSetter);
+    event PriceMaxDeviationXSet(uint256 x);
+    event MinTokenPriceSet(uint256 price);
+
     event RentMachine(
         address indexed machineOnwer,
         uint256 rentId,
@@ -546,14 +561,20 @@ contract Rent is Initializable, OwnableUpgradeable, UUPSUpgradeable, ReentrancyG
 
     function setTokenPriceInUSD(uint256 price) external  {
         require(price > 0, "invalid price");
-        require(msg.sender == address(0xf050e9C7425A9f6F7496F5dd287F9A3575751Fc6), "has no permission");
+        require(priceSetter != address(0) && msg.sender == priceSetter, "has no permission");
         uint256 oldPrice = tokenPriceInfo.price;
+        if (priceMaxDeviationX > 0 && oldPrice > 0) {
+            require(
+                price <= oldPrice * priceMaxDeviationX && price * priceMaxDeviationX >= oldPrice,
+                "price deviation too large"
+            );
+        }
         tokenPriceInfo.price = price;
         tokenPriceInfo.timestamp = block.timestamp;
         emit TokenPriceUpdated(oldPrice, price, block.timestamp);
     }
 
-    function getTokenPrice() internal view returns (uint256) {
+    function _rawTokenPrice() internal view returns (uint256) {
         if (tokenPriceInfo.timestamp > 0 && tokenPriceInfo.price > 0) {
             // [SECURITY-fix M-5 v16] 配置了 maxPriceAge 且推送价超龄 → 回退 oracle。原代码只要有推送价就一直用,
             //   喂价 cron 死掉后链上价永久冻结, DLC 计价租金按陈旧价烧错钱(市场跌时少收)。移植自 RentDBC.sol。
@@ -564,6 +585,15 @@ contract Rent is Initializable, OwnableUpgradeable, UUPSUpgradeable, ReentrancyG
             return tokenPriceInfo.price;
         }
         return oracle.getTokenPriceInUSD(10, address(feeToken));
+    }
+
+    function getTokenPrice() internal view returns (uint256) {
+        uint256 p = _rawTokenPrice();
+        // v17: 地板价。只会让 DLC 价更高 → 收的 DLC 更少, 不会多收。
+        if (minTokenPrice > 0 && p < minTokenPrice) {
+            return minTokenPrice;
+        }
+        return p;
     }
 
     function getBaseMachinePrice(string memory machineId, uint256 rentSeconds) public view returns (uint256) {
@@ -1349,7 +1379,25 @@ contract Rent is Initializable, OwnableUpgradeable, UUPSUpgradeable, ReentrancyG
     }
 
     function version() external pure returns (uint256) {
-        return 16;
+        return 17;
+    }
+
+    /// @notice v17: 设置推价钱包。0=停用推价(无人可推)。
+    function setPriceSetter(address addr) external onlyOwner {
+        emit PriceSetterSet(priceSetter, addr);
+        priceSetter = addr;
+    }
+
+    /// @notice v17: DLC 价地板(1e6=1 USD)。0=关。
+    function setMinTokenPrice(uint256 price) external onlyOwner {
+        minTokenPrice = price;
+        emit MinTokenPriceSet(price);
+    }
+
+    /// @notice v17: 单次推价偏离熔断倍数。0=关。
+    function setPriceMaxDeviationX(uint256 x) external onlyOwner {
+        priceMaxDeviationX = x;
+        emit PriceMaxDeviationXSet(x);
     }
 
     /// @notice v16: 设置推送价最大有效期(秒)。0=不启用。超龄则 getTokenPrice 回退 oracle, 防喂价 cron 死后用陈旧价烧错钱。
