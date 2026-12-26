@@ -185,6 +185,6 @@ contract RentWhitelistCountTest is Test {
     }
 
     function test_version() public view {
-        assertEq(rent.version(), 17, "Version should be 17 (v17 priceSetter)");
+        assertEq(rent.version(), 18, "Version should be 18");
     }
 }
