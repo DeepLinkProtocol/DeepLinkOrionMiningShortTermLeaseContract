@@ -22,8 +22,8 @@ contract RentV17PriceSetterTest is Test {
         vm.stopPrank();
     }
 
-    function testVersion17() public view {
-        assertEq(rent.version(), 17);
+    function testVersion18() public view {
+        assertEq(rent.version(), 18);
     }
 
     function testLeakedKeyCannotPush() public {

@@ -30,3 +30,4 @@ tmpclaude-*
 
 # Foundry one-off verify output
 verify*.json
+.impl_*

@@ -49,7 +49,7 @@ contract SetMachinePersonalTest is Test {
 
     function test_setMachineToNonPersonal_basic() public {
         // First mark as personal
-        vm.prank(dlcClientWallet);
+        vm.prank(owner);
         string[] memory ids = new string[](1);
         ids[0] = "machine_abc123";
         stakingProxy.setMachineToPersonal(ids);
@@ -67,7 +67,7 @@ contract SetMachinePersonalTest is Test {
 
     function test_setMachineToNonPersonal_batch() public {
         // Mark 3 machines as personal
-        vm.prank(dlcClientWallet);
+        vm.prank(owner);
         string[] memory ids = new string[](3);
         ids[0] = "machine_001";
         ids[1] = "machine_002";
@@ -132,7 +132,7 @@ contract SetMachinePersonalTest is Test {
 
     function test_setMachineToNonPersonal_emitsEvent() public {
         // Mark as personal first
-        vm.prank(dlcClientWallet);
+        vm.prank(owner);
         string[] memory ids = new string[](1);
         ids[0] = "machine_event_test";
         stakingProxy.setMachineToPersonal(ids);
@@ -151,7 +151,7 @@ contract SetMachinePersonalTest is Test {
         ids[0] = "machine_persidemp";
 
         // First call: changes state, emits event
-        vm.prank(dlcClientWallet);
+        vm.prank(owner);
         vm.expectEmit(true, false, false, true);
         emit NFTStaking.MachinePersonalChanged("machine_persidemp", true);
         stakingProxy.setMachineToPersonal(ids);
@@ -159,7 +159,7 @@ contract SetMachinePersonalTest is Test {
 
         // Second call (already personal): must NOT emit
         vm.recordLogs();
-        vm.prank(dlcClientWallet);
+        vm.prank(owner);
         stakingProxy.setMachineToPersonal(ids);
         Vm.Log[] memory logs = vm.getRecordedLogs();
         bytes32 sig = keccak256("MachinePersonalChanged(string,bool)");
@@ -176,7 +176,7 @@ contract SetMachinePersonalTest is Test {
         for (uint i = 0; i < 101; i++) {
             ids[i] = string(abi.encodePacked("machine_p_", vm.toString(i)));
         }
-        vm.prank(dlcClientWallet);
+        vm.prank(owner);
         vm.expectRevert("batch too large");
         stakingProxy.setMachineToPersonal(ids);
     }
@@ -187,7 +187,7 @@ contract SetMachinePersonalTest is Test {
         string[] memory ids = new string[](1);
         ids[0] = longId;
 
-        vm.prank(dlcClientWallet);
+        vm.prank(owner);
         stakingProxy.setMachineToPersonal(ids);
         assertTrue(stakingProxy.isPersonalMachine(longId));
 
@@ -216,7 +216,7 @@ contract SetMachinePersonalTest is Test {
         }
 
         // Mark all personal first
-        vm.prank(dlcClientWallet);
+        vm.prank(owner);
         stakingProxy.setMachineToPersonal(ids);
 
         // Owner sets all to non-personal (should not revert)
@@ -244,7 +244,7 @@ contract SetMachinePersonalTest is Test {
         assertFalse(stakingProxy.isPersonalMachine("machine_toggle"));
 
         // Set personal
-        vm.prank(dlcClientWallet);
+        vm.prank(owner);
         stakingProxy.setMachineToPersonal(ids);
         assertTrue(stakingProxy.isPersonalMachine("machine_toggle"));
 
@@ -254,7 +254,7 @@ contract SetMachinePersonalTest is Test {
         assertFalse(stakingProxy.isPersonalMachine("machine_toggle"));
 
         // Set personal again
-        vm.prank(dlcClientWallet);
+        vm.prank(owner);
         stakingProxy.setMachineToPersonal(ids);
         assertTrue(stakingProxy.isPersonalMachine("machine_toggle"));
 
@@ -269,6 +269,6 @@ contract SetMachinePersonalTest is Test {
     // ═══════════════════════════════════════════
 
     function test_version_is_18() public view {
-        assertEq(stakingProxy.version(), 18);
+        assertEq(stakingProxy.version(), 19);
     }
 }

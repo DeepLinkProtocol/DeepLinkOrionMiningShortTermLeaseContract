@@ -367,7 +367,7 @@ contract PayoutWalletTest is Test {
 
     // ====== 16. version bump ======
     function test_version_is_18() public view {
-        assertEq(nftStaking.version(), 18);
+        assertEq(nftStaking.version(), 19);
     }
 
     // ====== payoutAdmin 可代设 extraRentFee ======

@@ -111,8 +111,8 @@ contract StakeAdminTest is Test {
     }
 
     // ====== version ======
-    function test_version_is_18() public view {
-        assertEq(nftStaking.version(), 18);
+    function test_version_is_19() public view {
+        assertEq(nftStaking.version(), 19);
     }
 
     // ====== setStakeAdmin ======

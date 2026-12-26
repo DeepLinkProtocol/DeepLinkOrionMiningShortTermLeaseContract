@@ -184,6 +184,7 @@ contract Rent is Initializable, OwnableUpgradeable, UUPSUpgradeable, ReentrancyG
     event PriceSetterSet(address indexed oldSetter, address indexed newSetter);
     event PriceMaxDeviationXSet(uint256 x);
     event MinTokenPriceSet(uint256 price);
+    event RentWhiteListAdminRemoved(address indexed admin);
 
     event RentMachine(
         address indexed machineOnwer,
@@ -659,6 +660,14 @@ contract Rent is Initializable, OwnableUpgradeable, UUPSUpgradeable, ReentrancyG
     function setAdminsToAddRentWhiteList(address[] calldata admins) external onlyOwner {
         for (uint256 i = 0; i < admins.length; i++) {
             adminsToSetRentWhiteList[admins[i]] = true;
+        }
+    }
+
+    // v18 [2026-12-26]: 原来只能加不能删, 换下来的旧钱包(含私钥泄露过的)一直能下架机器、0 积分包月租 30 天。
+    function removeAdminsFromRentWhiteList(address[] calldata admins) external onlyOwner {
+        for (uint256 i = 0; i < admins.length; i++) {
+            delete adminsToSetRentWhiteList[admins[i]];
+            emit RentWhiteListAdminRemoved(admins[i]);
         }
     }
 
@@ -1379,7 +1388,7 @@ contract Rent is Initializable, OwnableUpgradeable, UUPSUpgradeable, ReentrancyG
     }
 
     function version() external pure returns (uint256) {
-        return 17;
+        return 18;
     }
 
     /// @notice v17: 设置推价钱包。0=停用推价(无人可推)。

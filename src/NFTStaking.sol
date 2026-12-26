@@ -438,6 +438,17 @@ contract NFTStaking is
         }
     }
 
+    // v19 [2026-12-26]: 原来只能加不能删, 换下来的旧钱包(私钥已泄露)一直有这个权限:
+    // 能改全局手续费和收款人、屏蔽机器、改机器额外价格。
+    function removeDLCClientWallets(address[] calldata addrs) external onlyOwner {
+        for (uint256 i = 0; i < addrs.length; i++) {
+            delete dlcClientWalletAddress[addrs[i]];
+            emit DLCClientWalletRemoved(addrs[i]);
+        }
+    }
+
+    event DLCClientWalletRemoved(address indexed wallet);
+
     function validateMachineIds(string[] memory machineIds, bool isValid) external onlyDLCClientWallet {
         for (uint256 i = 0; i < machineIds.length; i++) {
             string memory machineId = machineIds[i];
@@ -656,7 +667,7 @@ contract NFTStaking is
         return status == MachineStatus.Blocking;
     }
 
-    function setMaxExtraRentFeeInUSDPerMinutes(uint256 feeInUSD) external onlyDLCClientWallet {
+    function setMaxExtraRentFeeInUSDPerMinutes(uint256 feeInUSD) external onlyOwner {
         maxExtraRentFeeInUSDPerMinutes = feeInUSD;
     }
 
@@ -1498,7 +1509,7 @@ contract NFTStaking is
     //    }
 
     function version() external pure returns (uint256) {
-        return 18;
+        return 19;
     }
 
     // ============================================================
@@ -1759,7 +1770,7 @@ contract NFTStaking is
 
     function setGlobalConfig(uint256 platformFeeRate_, BeneficiaryInfo[] calldata globalBeneficiaryInfos_)
         external
-        onlyDLCClientWallet
+        onlyOwner // v19: 后端从不调用, 热钱包不该能改全平台手续费
         isValidConfigs(globalBeneficiaryInfos_)
     {
         require(platformFeeRate_ < 100, "platformFeeRate should be less than 100");
@@ -1808,7 +1819,7 @@ contract NFTStaking is
         return machineId2Personal[machineId];
     }
 
-    function setMachineToPersonal(string[] calldata machineIds) external onlyDLCClientWallet {
+    function setMachineToPersonal(string[] calldata machineIds) external onlyOwner {
         require(machineIds.length <= 100, "batch too large");
         for (uint256 i = 0; i < machineIds.length; i++) {
             // Idempotent: only emit event when value actually changes (avoid subgraph noise)
