@@ -207,7 +207,7 @@ contract SlashPaymentTest is Test {
 
     function test_version() public view {
         assertEq(rent.version(), 18);
-        assertEq(nftStaking.version(), 18);
+        assertEq(nftStaking.version(), 19);
     }
 
     // ========== Helper 函数 ==========

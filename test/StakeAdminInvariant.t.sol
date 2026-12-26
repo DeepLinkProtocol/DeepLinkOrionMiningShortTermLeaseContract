@@ -11,7 +11,7 @@ import {Token} from "./MockRewardToken.sol";
 import "./MockERC1155.t.sol";
 
 /// @title v18 stakeAdmin 不变量(状态化模糊)测试
-/// @notice 随机序列(extend/warp)下验证: endAt 单调不减 / 其他 StakeInfo 字段恒定 / version 恒=18
+/// @notice 随机序列(extend/warp)下验证: endAt 单调不减 / 其他 StakeInfo 字段恒定 / version 恒=19
 contract StakeAdminHandler is Test {
     NFTStaking nft;
     address owner;
@@ -136,7 +136,7 @@ contract StakeAdminInvariant is Test {
         }
     }
 
-    function invariant_version_is_18() public view {
-        assertEq(nftStaking.version(), 18);
+    function invariant_version_is_19() public view {
+        assertEq(nftStaking.version(), 19);
     }
 }
